@@ -5,7 +5,7 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 
-.PHONY: help install run test test-cov lint fmt fmt-check type check keygen db-init clean
+.PHONY: help install run test test-cov lint fmt fmt-check type check keygen db-init clean migrate migrate-down seed
 
 help: ## 显示可用命令
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -38,6 +38,15 @@ type: ## 只跑类型检查
 	uv run mypy app
 
 check: fmt-check lint test ## 提交前一把梭：格式 + 检查 + 测试
+
+migrate: ## 应用数据库迁移（alembic upgrade head）
+	uv run alembic upgrade head
+
+migrate-down: ## 回滚最近一次迁移
+	uv run alembic downgrade -1
+
+seed: ## 初始化权限/角色/超管种子数据（幂等）
+	uv run python scripts/seed.py
 
 keygen: ## 生成 JWT 签名密钥对
 	uv run python scripts/keygen.py

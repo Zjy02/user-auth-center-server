@@ -43,6 +43,8 @@ def test_p0_02_prod_guard_rejects_unsafe_config() -> None:
             startup_check_strict=False,
             log_level="DEBUG",
             database_url="mysql+aiomysql://u:change_me_123@h:3306/db",
+            # 显式传占位值：conftest 里设置了环境变量，不覆盖就取不到占位值
+            admin_bootstrap_token="CHANGE_ME_ADMIN_TOKEN",
         )
 
     message = str(excinfo.value)
@@ -52,6 +54,8 @@ def test_p0_02_prod_guard_rejects_unsafe_config() -> None:
     assert "STARTUP_CHECK_STRICT" in message
     assert "LOG_LEVEL" in message
     assert "占位值" in message
+    # P1 新增：管理端临时令牌也不许是占位值
+    assert "ADMIN_BOOTSTRAP_TOKEN" in message
 
 
 def test_p0_03_prod_guard_accepts_hardened_config() -> None:
@@ -65,6 +69,8 @@ def test_p0_03_prod_guard_accepts_hardened_config() -> None:
         log_level="INFO",
         database_url="mysql+aiomysql://auth_app:Str0ng-Passw0rd@db.internal:3306/auth_center",
         cors_origins="https://app.example.com",
+        # P1 起生产环境还必须显式配置管理令牌（占位值会被红线拦下）
+        admin_bootstrap_token="prod-admin-token-8f3c1d",
     )
     assert settings.is_prod is True
     # 生产自动切 JSON 日志，方便 ELK/Loki 采集

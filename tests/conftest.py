@@ -26,6 +26,17 @@ os.environ["DOCS_ENABLED"] = "true"
 os.environ["REDIS_URL"] = "redis://127.0.0.1:6379/15"  # 与开发数据隔离
 os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 
+# P1 起测试会连真实 MySQL（集成测试），默认指向独立的 auth_center_test 库：
+#   * 与开发库隔离：测试会清表，混用会把开发数据洗掉；
+#   * 可用 TEST_DATABASE_URL 覆盖（CI 里指向 service 容器）。
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL",
+    "mysql+aiomysql://auth_app:Auth_12345678@127.0.0.1:3306/auth_center_test?charset=utf8mb4",
+)
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["ALEMBIC_DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["ADMIN_BOOTSTRAP_TOKEN"] = "test-admin-token"
+
 
 class LoginLikeIn(BaseModel):
     """测试用请求模型。

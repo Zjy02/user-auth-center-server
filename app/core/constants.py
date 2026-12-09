@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 
 
 class ErrorCode(StrEnum):
@@ -92,3 +92,21 @@ ERROR_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.INTERNAL_ERROR: "服务器内部错误",
     ErrorCode.SERVICE_UNAVAILABLE: "服务暂不可用",
 }
+
+
+class UserStatus(IntEnum):
+    """用户状态。int 而非 str：与 MySQL 的 TINYINT 对齐，索引也更省空间。
+
+    用 IntEnum 而不是裸魔法数字：`status=0` 没人看得懂，`status=UserStatus.DISABLED` 一看就明白。
+    """
+
+    DISABLED = 0
+    ACTIVE = 1
+
+
+class RoleCode(StrEnum):
+    """内置角色标识。种子数据与授权逻辑都引用这里，避免字符串写错。"""
+
+    SUPER_ADMIN = "super_admin"
+    ADMIN = "admin"
+    USER = "user"

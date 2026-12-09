@@ -727,6 +727,10 @@ CREATE TABLE sys_audit_log (
 - `sys_user_role` 主键 `(user_id, role_id)` 是最左前缀友好的设计：按 user 查角色走主键，按 role 查用户走 `idx_role`。
 - `sys_login_log.idx_user_created` 支撑"查某用户最近登录记录"且避免排序；`idx_created` 支撑按时间清理归档。
 - 唯一索引冲突 → 捕获 `IntegrityError` 转成 `USER_ALREADY_EXISTS`，**比"先查再插"更安全**（并发下先查再插一定会翻车）。
+- **外键列不要重复建索引**：InnoDB 会为外键自动创建索引；模型里再写 `index=True` 就是冗余索引，
+  既拖慢写入，又会导致迁移 `downgrade()` 时 MySQL 报 1553（Cannot drop index needed in a foreign key constraint）。
+- 时间列统一 `DATETIME(3)`（毫秒）。注意 SQLAlchemy 里 `DateTime(3)` 的 `3` 是 **timezone 参数**，
+  精度要用 MySQL 方言的 `DATETIME(fsp=3)`（实现见 `app/models/base.py` 的 `UtcDateTime`）。
 
 ### 9.4 迁移策略
 
@@ -802,7 +806,7 @@ CREATE TABLE sys_audit_log (
 
 | 方法 | 路径 | 权限 | 说明 |
 | --- | --- | --- | --- |
-| GET | `/api/v1/admin/users` | `user:read` | 用户列表（分页/过滤） |
+| GET | `/api/v1/admin/users` | `user:read` | 用户列表（分页 / 关键字 / 状态）。**P1 暂用 `X-Admin-Token` 共享令牌，P3 换成 Bearer + 权限码** |
 | POST | `/api/v1/admin/users` | `user:write` | 管理员创建用户 |
 | GET | `/api/v1/admin/users/{id}` | `user:read` | 用户详情（含角色） |
 | PATCH | `/api/v1/admin/users/{id}` | `user:write` | 改资料/状态 |

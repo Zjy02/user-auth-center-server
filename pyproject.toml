@@ -17,6 +17,9 @@ dependencies = [
     "loguru>=0.7.2",
     "cryptography>=43.0.0",
     "python-multipart>=0.0.12",
+    # P1 起：数据库迁移 + 密码哈希（Argon2id）
+    "alembic>=1.13.0",
+    "pwdlib[argon2]>=0.2.0",
 ]
 
 # PEP 735 依赖组：uv sync 默认安装 dev 组，`uv sync --no-dev` 跳过（生产镜像用）
@@ -83,7 +86,11 @@ exclude = "(^alembic/|^tests/)"
 # ---------------------------------------------------------------------------
 [tool.pytest.ini_options]
 asyncio_mode = "auto"                      # async def test_xxx 不需要每次加 marker
-asyncio_default_fixture_loop_scope = "function"
+# ⚠️ 必须是 session 级别：应用里的 async 引擎/连接池是**进程级单例**，
+# 连接对象绑定在创建它的事件循环上。若每个测试函数换一个循环，
+# 第二个用例复用连接时会报 "Event loop is closed"（真实踩过的坑）。
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 pythonpath = ["."]                         # 让 tests/ 里能 import app
 addopts = "-q --strict-markers"

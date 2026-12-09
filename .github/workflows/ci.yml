@@ -19,6 +19,30 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
+
+    # P1 起集成测试会连真实 MySQL（唯一索引冲突、DATETIME(3) 精度这些语义
+    # 用 SQLite 测不出来）。CI 里用 service 容器模拟生产依赖。
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: auth_center_test
+          MYSQL_USER: auth_app
+          MYSQL_PASSWORD: Auth_12345678
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+
+    env:
+      # 测试库指向 service 容器；密码与上面的 MYSQL_USER/MYSQL_PASSWORD 一致
+      TEST_DATABASE_URL: mysql+aiomysql://auth_app:Auth_12345678@127.0.0.1:3306/auth_center_test?charset=utf8mb4
+      ADMIN_BOOTSTRAP_TOKEN: test-admin-token
+
     steps:
       - uses: actions/checkout@v4
 

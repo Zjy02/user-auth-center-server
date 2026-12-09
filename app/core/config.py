@@ -43,6 +43,12 @@ class Settings(BaseSettings):
         description="依赖不可用时是否拒绝启动。开发期 false 便于先起服务，生产必须 true",
     )
     git_commit: str = Field(default="", description="构建时注入的 commit，便于确认线上版本")
+    # P1 的管理端认证是"共享令牌"临时方案（P3 接入 RBAC 后删除）。
+    # 默认值是明显的占位符：生产环境会因此拒绝启动，逼你显式配置。
+    admin_bootstrap_token: str = Field(
+        default="CHANGE_ME_ADMIN_TOKEN",
+        description="管理端临时令牌（请求头 X-Admin-Token）；P3 起废弃",
+    )
 
     # ---------------- MySQL ----------------
     database_url: str = Field(
@@ -157,6 +163,8 @@ class Settings(BaseSettings):
         lowered = self.database_url.lower()
         if any(token in lowered for token in _PLACEHOLDER_SECRETS):
             problems.append("DATABASE_URL 里的密码仍是占位值，请改成真实强密码")
+        if any(token in self.admin_bootstrap_token.lower() for token in _PLACEHOLDER_SECRETS):
+            problems.append("ADMIN_BOOTSTRAP_TOKEN 仍是占位值，请改成强随机串")
         if problems:
             raise ValueError("生产环境配置不安全：" + "；".join(problems))
         return self

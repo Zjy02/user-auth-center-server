@@ -3,7 +3,7 @@
 > 一个独立部署的 **认证与授权中心**：给其他业务服务提供「用户登录、令牌签发、权限判定、令牌校验」能力。
 > 同时它也是一个**学习型项目** —— 目标是从 Python 初学者走到「具备两年经验前端 + Node 基础」的中级后端水平。
 
-状态：🟢 **P0（工程骨架）已完成，22 个测试全绿，等待验收**（详见 [进度文档](./docs/04-progress.md)）
+状态：🟢 **P1（数据模型与用户管理）已完成，44 个测试全绿，等待验收**（详见 [进度文档](./docs/04-progress.md)）
 
 ## 分支说明
 
@@ -48,7 +48,8 @@
 | [设计文档](./docs/design.md) | 怎么做（架构、令牌方案、数据库、接口、安全） | 理解原理、写代码前查契约 |
 | [阶段规划](./docs/03-roadmap.md) | 分几步做、每步验收标准 | 决定"现在该干什么" |
 | [进度文档](./docs/04-progress.md) | 现在做到哪了 | **每次会话第一件事** |
-| [P0 验收文档](./docs/phases/P0-testing.md) | 本阶段实现了什么、怎么验证、测试结果 | 验收 P0 时 |
+| [P0 验收文档](./docs/phases/P0-testing.md) | 骨架阶段：实现了什么、怎么验证 | 回顾时 |
+| [P1 验收文档](./docs/phases/P1-testing.md) | 数据模型与用户管理：8 张表、注册、用户管理 | **验收当前阶段** |
 | `docs/phases/Px-implementation.md` | 后续阶段的同类文档 | 进入阶段 Px 时 |
 | [部署流程文档](./docs/deploy.md) | 上生产、改配置、回滚 | P7 及之后运维 |
 
@@ -89,8 +90,9 @@ cp deploy/.env.example .env      # 填数据库密码等
 # 4. 初始化本地数据库（MySQL 已通过 Homebrew 运行）
 mysql -u root -p < scripts/init_db.sql
 
-# 5. 建表与种子数据
-uv run alembic upgrade head && uv run python scripts/seed.py
+# 5. 建表与种子数据（幂等，可重复执行）
+uv run alembic upgrade head
+uv run python scripts/seed.py        # 权限 13 个、角色 3 个、超管 admin/Admin_12345678
 
 # 6. 生成签名密钥（一次性）
 uv run python scripts/keygen.py

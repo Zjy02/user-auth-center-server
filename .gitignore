@@ -16,9 +16,9 @@ build/
 .env
 .env.*
 !.env.example
-secrets/*.pem
-secrets/*.key
-secrets/*.pub
+# 用 ** 递归匹配：密钥实际位于 secrets/keys/ 子目录，
+# 之前只写 secrets/*.pem 匹配不到，差点把私钥提交进仓库（真实事故级隐患）
+secrets/**
 !secrets/.gitkeep
 
 # ---------------- 运行期产物 ----------------

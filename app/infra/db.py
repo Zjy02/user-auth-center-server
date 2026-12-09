@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 from loguru import logger
@@ -99,3 +100,26 @@ async def dispose_engine() -> None:
         await get_engine().dispose()
     get_engine.cache_clear()
     get_sessionmaker.cache_clear()
+
+
+@asynccontextmanager
+async def transaction(session: AsyncSession) -> AsyncIterator[None]:
+    """业务事务边界：正常结束 commit，出异常 rollback 后原样抛出。
+
+    为什么不用 `async with session.begin()`？
+        SQLAlchemy 2.0 的 Session 是"autobegin"的：执行第一条 SQL 时事务就已经开了。
+        如果你在查询之后又 `session.begin()`，会报 "a transaction is already begun"。
+        用显式 commit/rollback 包一层，既避免这个坑，又把事务边界表达得更直白。
+
+    用法（**只在 service 层使用**，api/repository 层都不许开事务）::
+
+        async with transaction(self.session):
+            user = await self.users.add(User(...))
+            await self.session.flush()
+    """
+    try:
+        yield
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        raise
