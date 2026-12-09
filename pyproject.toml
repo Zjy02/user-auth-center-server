@@ -1,0 +1,104 @@
+[project]
+name = "user-auth-center-server"
+version = "0.1.0"
+description = "用户认证与授权中心（学习项目，FastAPI + MySQL + Redis）"
+readme = "README.md"
+# 只允许 3.12：C 扩展（argon2-cffi 等）在新版本 Python 上可能没有预编译 wheel，
+# 编译失败对初学者排查成本极高。uv 会按 .python-version 自动下载 3.12。
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "aiomysql>=0.2.0",
+    "redis>=5.2.0",
+    "loguru>=0.7.2",
+    "cryptography>=43.0.0",
+    "python-multipart>=0.0.12",
+]
+
+# PEP 735 依赖组：uv sync 默认安装 dev 组，`uv sync --no-dev` 跳过（生产镜像用）
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=6.0.0",
+    "httpx>=0.27.0",
+    "fakeredis>=2.26.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+# 这是一个「应用」而不是「要发布的库」：不构建 wheel、不把自己装进 site-packages。
+# 少一层构建后端配置，`uv run` 直接用项目根目录的 app/ 包。
+[tool.uv]
+package = false
+
+# ---------------------------------------------------------------------------
+# 代码风格：ruff 一个工具同时负责 lint 与 format
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
+ignore = [
+    # B008: `Depends(...)` / `Query(...)` 写在函数默认参数里是 FastAPI 官方推荐写法，
+    # 触发 B008 属于误报。
+    "B008",
+    # UP046/UP047: 建议用 PEP 695 的 `class Resp[T]` / `def ok[T]` 新语法。
+    # 这里刻意保留 TypeVar 写法：Pydantic 泛型模型 + FastAPI response_model 对 PEP 695
+    # 的支持仍在演进，TypeVar 是当前最稳、也是资料最多（初学者最容易查到）的写法。
+    "UP046",
+    "UP047",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+# 测试里允许硬编码、允许 assert、允许未标注类型
+"tests/**/*.py" = ["S101", "PLR2004"]
+
+# ---------------------------------------------------------------------------
+# 类型检查
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true      # 每个函数都必须标注类型
+check_untyped_defs = true         # 即使没标注也要检查函数体
+no_implicit_optional = true       # `x: int = None` 必须写成 `int | None`
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_return_any = true            # 返回 Any 要显式说明，避免类型检查形同虚设
+strict_equality = true
+exclude = "(^alembic/|^tests/)"
+
+# ---------------------------------------------------------------------------
+# 测试
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+asyncio_mode = "auto"                      # async def test_xxx 不需要每次加 marker
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]                         # 让 tests/ 里能 import app
+addopts = "-q --strict-markers"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/main.py"]                     # main.py 只有装配代码，逻辑都在 create_app 里被测试覆盖
+
+[tool.coverage.report]
+# 阶段 P0 的门槛先按设计文档的 80% 卡住；P6 再把核心包提升到 90%。
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]

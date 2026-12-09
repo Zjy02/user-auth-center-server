@@ -1,0 +1,35 @@
+# =============================================================================
+# 提交前自动检查。安装一次即可：uv run pre-commit install
+# 之后每次 git commit 都会先跑下面的钩子：不合格直接拦下，不合格的代码进不了仓库。
+# =============================================================================
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace        # 行尾空格（diff 噪音的主要来源）
+      - id: end-of-file-fixer          # 文件末尾必须有一个换行
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict       # 防止 <<<<<<< 被提交
+      - id: check-added-large-files    # 防止误提交大文件/备份
+      - id: detect-private-key         # 防止私钥被提交（关键安全闸门）
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (app)
+        # 用本地 uv 环境跑，保证和 CI/本地命令完全一致
+        entry: uv run mypy app
+        language: system
+        types: [python]
+        pass_filenames: false
