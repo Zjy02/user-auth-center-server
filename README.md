@@ -72,6 +72,10 @@ secrets/      # 私钥（不入 git）
 
 ## 5. 快速开始
 
+> ⚠️ **所有命令都必须在项目根目录执行**（即包含 `pyproject.toml` 的目录）。
+> `app` 是普通 Python 包，Python 从**当前工作目录**开始搜索模块；
+> 在 `docs/`、`app/` 等子目录里执行会报 `ModuleNotFoundError: No module named 'app'`。
+
 ```bash
 # 1. 安装 uv（一次性）
 brew install uv
@@ -192,6 +196,10 @@ A：本机已有 MySQL/Redis，直接连更快、更贴近真实排错；容器�
 
 **Q：为什么不用 Python 3.14？**
 A：`asyncmy`/`argon2-cffi` 等 C 扩展在 3.14 上未必有预编译 wheel，编译失败对初学者是灾难。3.12 生态最稳，也是大量生产环境在用的版本。
+
+**Q：在子目录里执行 `uv run uvicorn app.main:app` 报 `No module named 'app'`？**
+A：回到项目根目录再执行。Python 把**当前工作目录**作为模块搜索起点（`sys.path[0] = ''`），
+`docs/phases` 里当然找不到 `app/`。用 `cd` 回到根目录，或直接 `make run`。
 
 **Q：`uv` 和 `pip` 有什么区别？**
 A：`uv` 是单个二进制，同时管虚拟环境、Python 版本、依赖解析与锁定（`uv.lock`），速度比 pip 快一个数量级；命令几乎一一对应（`uv sync` ≈ `pip install -r requirements.txt`，`uv run x` ≈ `激活 venv 后执行 x`）。

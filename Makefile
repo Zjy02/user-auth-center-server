@@ -13,8 +13,9 @@ help: ## 显示可用命令
 install: ## 安装/同步依赖（含 dev 组）
 	uv sync
 
-run: ## 本地启动（热重载）
-	uv run uvicorn app.main:app --reload --port 8000
+run: ## 本地启动（热重载，只监听 app/ 目录）
+	# --reload-dir app：否则 uvicorn 会监听当前目录，logs/、docs/ 一有写入就重启
+	uv run uvicorn app.main:app --reload --reload-dir app --port 8000
 
 test: ## 跑全部测试
 	uv run pytest
