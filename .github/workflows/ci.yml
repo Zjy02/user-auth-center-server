@@ -7,7 +7,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # 只在 develop 与 master 上触发；其他分支靠 PR 触发（solo 开发时也能手动 run）
+    branches: [develop, master]
   pull_request:
   workflow_dispatch:
 
